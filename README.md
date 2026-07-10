@@ -1,40 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+# Notice Board Application
 
-## Getting Started
+A production-ready Notice Board web application built using Next.js (Pages Router), Prisma, Tailwind CSS, and Formidable for local image uploads.
 
-First, run the development server:
+## Setup Instructions
 
+### 1. Configure Environment Variables
+Create a `.env` file in the root of the `notice-board` directory:
+```env
+DATABASE_URL="mysql://<user>:<password>@<host>:4000/<database>?sslaccept=strict"
+```
+*Note: If using Postgres (Neon/Supabase) instead of TiDB Cloud (MySQL), update the `provider` in `prisma/schema.prisma` to `postgresql` and change the `DATABASE_URL` format to `postgresql://...`.*
+
+### 2. Install Dependencies
+If you need to re-install dependencies:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Run Database Migrations
+Run the migrations to create the database schema:
+```bash
+npx prisma migrate dev --name init
+```
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+### 4. Optional: Seed the Database
+To populate the database with 3 mock notices (including one Urgent notice) for testing:
+```bash
+npx prisma db seed
+```
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+### 5. Run the Development Server
+Start the development server:
+```bash
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Technical Verification: Urgent-First Ordering
 
-## Learn More
+The notice sorting logic uses the Prisma query `orderBy: [{ priority: 'desc' }, { publishDate: 'desc' }]`. In both MySQL and PostgreSQL, database enum types sort values based on their definition order in the schema declaration. Since our schema declares `enum Priority { Normal, Urgent }`, `Normal` has index/order weight 1 and `Urgent` has index/order weight 2. Sorting by `priority: 'desc'` ensures that `Urgent` (weight 2) always sorts before `Normal` (weight 1). Within the same priority tier, notices are sorted chronologically by their `publishDate` in descending order, ensuring the most recent notices appear first. This creates a clean dashboard layout where important alerts remain at the top.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+## Future Improvements
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+If given more time, I would migrate the local file upload mechanism to a cloud-based object storage service (such as AWS S3 or Cloudinary). The current local directory upload (`public/uploads`) works perfectly in a local dev environment but is incompatible with serverless environments (like Vercel) where the filesystem is read-only or ephemeral.
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## AI Usage
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+- **Where AI was used**: The entire codebase, including configuration files, API endpoints, styling animations, database seeders, shared validator modules, reusable UI cards/forms, and custom error screens, was created and iterated in pair-programming sessions with Google DeepMind's Antigravity AI coding assistant.
+- **How AI was used**: The AI scaffolded the Next.js Pages router layout, set up Prisma configurations, wrote the server-side validator, generated clean Tailwind CSS responsive layouts, verified database migrations, and implemented error recovery toast panels.
